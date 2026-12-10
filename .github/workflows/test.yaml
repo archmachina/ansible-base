@@ -1,22 +1,22 @@
 ---
 
-name: push_main
+name: test
 on:
   workflow_dispatch:
-  push:
+  pull_request:
     branches:
       - main
 
 jobs:
-  push_main:
-    name: "push_main"
+  test:
+    name: "test"
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-        with:
-          submodules: true
 
       - name: python setup
         uses: actions/setup-python@v7
@@ -24,9 +24,7 @@ jobs:
           python-version: '3.x'
           cache: 'pip'
 
-      - name: push_main
+      - name: test
         shell: bash
         run: |
-          ./entrypoint push_main
-        env:
-          REGISTRY_TOKEN: ${{ secrets.DOCKER_HUB_TOKEN }}
+          ./entrypoint test

@@ -1,0 +1,5 @@
+# black runs inside the image's testing stage, where this file is copied to
+# /work/pyproject.toml, not on the host, so its config lives here rather than
+# in a repo-root pyproject.toml.
+[tool.black]
+line-length = 100

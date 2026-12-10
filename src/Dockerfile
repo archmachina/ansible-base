@@ -4,14 +4,16 @@ ARG use_image=base
 
 ################
 # Base image
-FROM python:3.14.8-slim-trixie AS base
+FROM python:3.15.3-slim-trixie AS base
 
 # Work directory
 RUN mkdir -p /work/bin && chmod 777 /work
 WORKDIR /work
 ENV HOME=/work
 
-# Install any OS packages
+# Install any OS packages. These aren't version-pinned: an exact Debian
+# version stops being installable once a newer one replaces it in the
+# archive, and Renovate doesn't track apt versions.
 ARG DEBIAN_FRONTEND=noninteractive
 # hadolint ignore=DL3008
 RUN apt-get update && \
@@ -24,9 +26,9 @@ RUN groupadd -g 1000 -r user && \
   useradd -u 1000 -g 1000 -d /work user
 USER 1000:1000
 
-# Set up python venv
-RUN python3 -m venv /work/env && \
-    /work/env/bin/pip install --no-cache-dir --upgrade pip
+# Set up python venv. pip itself is pinned in requirements.txt, where
+# Renovate can bump it, and gets upgraded by the install below.
+RUN python3 -m venv /work/env
 ENV PATH="/work/env/bin:/work/bin:$PATH"
 
 # Install any python packages
@@ -41,14 +43,15 @@ ENTRYPOINT [ "/work/bin/entrypoint" ]
 # Testing image
 FROM base AS testing
 
-COPY tests /work/tests
-
-COPY tests/entrypoint /work/bin/test-entrypoint
-ENTRYPOINT [ "/work/bin/test-entrypoint" ]
-
 COPY tests/requirements.txt /work/test-requirements.txt
 RUN python3 -m pip install --no-cache-dir -r /work/test-requirements.txt && \
     rm -f /work/test-requirements.txt
+
+COPY tests /work/tests
+COPY pyproject.toml /work/pyproject.toml
+
+COPY tests/entrypoint /work/bin/test-entrypoint
+ENTRYPOINT [ "/work/bin/test-entrypoint" ]
 
 ################
 # Final image
@@ -63,4 +66,3 @@ COPY files/ansible.cfg /work/
 ARG VERSION
 RUN echo "${VERSION}" > /work/build_version.txt && \
     date --iso-8601=seconds > /work/build_date.txt
-
